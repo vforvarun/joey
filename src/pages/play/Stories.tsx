@@ -1,0 +1,246 @@
+// Read-along stories: read and chat page by page, then a short "what do you remember?" quiz and a
+// first–next–last ordering game.
+import { useEffect, useMemo, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { motion, AnimatePresence } from 'motion/react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { KidShell, SpeakBtn, AllDone, BigBtn } from '../../components/kid'
+import { Picto } from '../../components/Picto'
+import { STORIES, type Story } from '../../data/stories'
+import { SAY } from '../../data/phrases'
+import { activity } from '../../data/activities'
+import { numWord } from '../../data/numeracy'
+import { wordOf } from '../../data/words'
+import { say, pickOne } from '../../lib/voice'
+import { useStore } from '../../lib/store'
+import { sfx } from '../../lib/fx'
+import { shuffle } from '../../lib/rand'
+
+export function StoriesHome() {
+  const nav = useNavigate()
+  const act = activity('stories')
+  useEffect(() => {
+    say(SAY.pickStory)
+  }, [])
+  return (
+    <KidShell title={act.title} color={act.color} back="/letters">
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+        {STORIES.map((s) => (
+          <motion.button key={s.id} whileTap={{ scale: 0.93 }} onClick={() => (say(s.title), nav('/stories/' + s.id))} className="flex flex-col items-center gap-2 rounded-[2rem] p-5 text-white shadow-[0_8px_0_0_rgba(0,0,0,0.15)]" style={{ background: s.color }}>
+            <span className="h-28 w-28 rounded-[1.6rem] bg-white p-2 sm:h-32 sm:w-32">
+              <Picto k={s.cover} />
+            </span>
+            <span className="text-center font-display text-xl font-bold leading-tight drop-shadow-sm">{s.title}</span>
+          </motion.button>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-sm text-ink/60">Grown-up tip: read together and chat. Each page has a question for your child and an idea for you. Point to the words as Joey reads.</p>
+    </KidShell>
+  )
+}
+
+function Scene({ items, bg }: { items: string[]; bg: string }) {
+  return (
+    <div className="relative flex h-64 items-center justify-center gap-3 overflow-hidden rounded-[2.5rem] px-4 sm:h-80 sm:gap-5" style={{ background: bg }}>
+      {items.map((e, i) => (
+        <motion.span key={i + e} initial={{ y: 60, opacity: 0, scale: 0.5 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.15 + i * 0.25, type: 'spring', bounce: 0.45 }} className={`block rounded-[1.6rem] bg-white p-2 shadow-md ${i === 0 ? 'h-40 w-40 sm:h-52 sm:w-52' : 'h-28 w-28 sm:h-36 sm:w-36'}`}>
+          <motion.span className="block h-full w-full" animate={{ y: [0, -5, 0] }} transition={{ duration: 2 + i * 0.4, repeat: Infinity }}>
+            <Picto k={e} />
+          </motion.span>
+        </motion.span>
+      ))}
+    </div>
+  )
+}
+
+const choiceWord = (c: string) => (c.startsWith('num:') ? numWord(+c.slice(4)) : wordOf(c))
+
+function StoryQuizGame({ story, onDone }: { story: Story; onDone: (right: number) => void }) {
+  const act = activity('stories')
+  const score = useStore((s) => s.score)
+  const [n, setN] = useState(0)
+  const [wrong, setWrong] = useState<string[]>([])
+  const [right, setRight] = useState(0)
+  const [shown, setShown] = useState<string | null>(null)
+  const q = story.quiz[n]
+  const choices = useMemo(() => shuffle(q.choices), [q])
+  useEffect(() => {
+    setWrong([])
+    setShown(null)
+    say(n === 0 ? [SAY.storyQuiz, q.ask] : q.ask, 300)
+  }, [n]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tap = async (c: string) => {
+    if (shown || wrong.includes(c)) return
+    const ok = c === q.answer
+    if (ok || wrong.length) {
+      ok ? sfx.right() : sfx.wrong()
+      setShown(q.answer)
+      score('stories', act.codes, ok && !wrong.length)
+      const r = right + (ok && !wrong.length ? 1 : 0)
+      setRight(r)
+      await say(ok ? [capital(choiceWord(c)) + '!', pickOne(SAY.great)] : [SAY.itWas, capital(choiceWord(q.answer)) + '.'], 250)
+      if (n + 1 < story.quiz.length) setN(n + 1)
+      else onDone(r)
+    } else {
+      sfx.wrong()
+      setWrong([c])
+      say([pickOne(SAY.tryAgain), q.ask])
+    }
+  }
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <div className="flex items-center gap-3">
+        <SpeakBtn text={q.ask} />
+        <span className="font-display text-2xl font-bold text-ink/80 sm:text-3xl">{q.ask}</span>
+      </div>
+      <div className="flex flex-wrap justify-center gap-5">
+        {choices.map((c) => (
+          <motion.button key={c + n} initial={{ y: 20, opacity: 0 }} animate={shown === c ? { scale: [1, 1.12, 1], y: 0, opacity: 1 } : wrong.includes(c) ? { x: [0, -8, 8, 0], opacity: 0.45, y: 0 } : { y: 0, opacity: 1 }} whileTap={{ scale: 0.92 }} onClick={() => tap(c)} className={`flex flex-col items-center gap-1 rounded-[2rem] bg-white p-4 shadow-[0_6px_0_0_rgba(0,0,0,0.1)] ${shown === c ? 'ring-8 ring-mint' : ''}`}>
+            <span className="grid h-28 w-28 place-items-center sm:h-32 sm:w-32">{c.startsWith('num:') ? <span className="font-read text-7xl font-bold">{c.slice(4)}</span> : <Picto k={c} />}</span>
+            <span className="font-display text-lg font-semibold text-ink/70">{choiceWord(c)}</span>
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  )
+}
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** The first two pictures of a page, for the first-next-last cards. */
+function Mini({ keys }: { keys: string[] }) {
+  return (
+    <span className="flex gap-1">
+      {keys.slice(0, 2).map((k) => (
+        <Picto key={k} k={k} className="h-14 w-14 sm:h-16 sm:w-16" />
+      ))}
+    </span>
+  )
+}
+
+function OrderGame({ story, onDone }: { story: Story; onDone: () => void }) {
+  const cards = useMemo(() => shuffle(story.order), [story])
+  const [placed, setPlaced] = useState<number[]>([])
+  const [shake, setShake] = useState<number | null>(null)
+  useEffect(() => {
+    say(SAY.firstNextLast)
+  }, [])
+  const tap = async (idx: number) => {
+    if (placed.includes(idx)) return
+    if (story.order[placed.length] === idx) {
+      sfx.right()
+      const p = [...placed, idx]
+      setPlaced(p)
+      await say([[SAY.first, SAY.next, SAY.last][p.length - 1], story.pages[idx].text], 150)
+      if (p.length === 3) onDone()
+    } else {
+      sfx.wrong()
+      setShake(idx)
+      setTimeout(() => setShake(null), 600)
+      say(SAY.tryAgain[1])
+    }
+  }
+  return (
+    <div className="flex flex-col items-center gap-6">
+      <div className="font-display text-2xl font-bold text-ink/70">First, next, last?</div>
+      <div className="grid w-full max-w-3xl grid-cols-3 gap-3">
+        {[SAY.first, SAY.next, SAY.last].map((l, i) => (
+          <div key={l} className="flex h-36 flex-col items-center justify-center rounded-3xl border-4 border-dashed border-white bg-white/50">
+            {placed[i] !== undefined ? <Mini keys={story.pages[placed[i]].scene} /> : <span className="font-display text-xl font-bold text-ink/40">{i + 1}. {l}</span>}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap justify-center gap-4">
+        {cards.map((idx) => (
+          <motion.button key={idx} whileTap={{ scale: 0.9 }} animate={shake === idx ? { x: [0, -8, 8, -4, 0] } : {}} onClick={() => tap(idx)} className={`rounded-3xl bg-white p-3 shadow-[0_6px_0_0_rgba(0,0,0,0.1)] ${placed.includes(idx) ? 'opacity-30' : ''}`}>
+            <Mini keys={story.pages[idx].scene} />
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function StoryReader() {
+  const { id } = useParams()
+  const story = STORIES.find((s) => s.id === id)
+  if (!story) return <Navigate to="/stories" replace />
+  return <Reader key={story.id} story={story} />
+}
+
+function Reader({ story }: { story: Story }) {
+  const store = useStore()
+  const [i, setI] = useState(0)
+  const [stage, setStage] = useState<'read' | 'quiz' | 'order' | 'done'>('read')
+  const page = story.pages[i]
+  useEffect(() => {
+    if (stage !== 'read') return
+    let cancel = false
+    ;(async () => {
+      await new Promise((r) => setTimeout(r, 500))
+      if (cancel) return
+      await say(page.text)
+      if (cancel) return
+      await new Promise((r) => setTimeout(r, 900))
+      if (!cancel) say(page.ask)
+    })()
+    return () => {
+      cancel = true
+    }
+  }, [i, stage]) // eslint-disable-line react-hooks/exhaustive-deps
+  const nextPage = () => {
+    sfx.tap()
+    if (i + 1 < story.pages.length) setI(i + 1)
+    else {
+      say(SAY.theEnd)
+      setStage('quiz')
+    }
+  }
+  return (
+    <KidShell title={story.title} color={story.color} back="/stories" mascot={stage !== 'read'}>
+      {stage === 'done' ? (
+        <AllDone color={story.color} onAgain={() => (setI(0), setStage('read'))} back="/stories" />
+      ) : stage === 'quiz' ? (
+        <StoryQuizGame story={story} onDone={() => setStage('order')} />
+      ) : stage === 'order' ? (
+        <OrderGame
+          story={story}
+          onDone={() => {
+            say(pickOne(SAY.great))
+            store.logPlay('stories')
+            store.earnSticker()
+            setStage('done')
+          }}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <AnimatePresence mode="wait">
+            <motion.div key={i} initial={{ x: 60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -60, opacity: 0 }}>
+              <Scene items={page.scene} bg={page.bg} />
+            </motion.div>
+          </AnimatePresence>
+          <div className="flex items-center gap-3">
+            <motion.button whileTap={{ scale: 0.9 }} disabled={i === 0} onClick={() => setI(i - 1)} className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-white shadow-[0_5px_0_0_rgba(0,0,0,0.1)] disabled:opacity-30" aria-label="Back a page">
+              <ChevronLeft size={36} />
+            </motion.button>
+            <div className="font-read flex-1 rounded-[1.6rem] bg-white px-5 py-4 text-center text-2xl leading-snug shadow-sm sm:text-3xl">{page.text}</div>
+            <motion.button whileTap={{ scale: 0.9 }} onClick={nextPage} className="grid h-16 w-16 shrink-0 place-items-center rounded-full text-white shadow-[0_5px_0_0_rgba(0,0,0,0.15)]" style={{ background: story.color }} aria-label="Next page">
+              <ChevronRight size={36} />
+            </motion.button>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <SpeakBtn text={page.text} />
+            <BigBtn color="#9b5de5" onClick={() => say(page.ask)} className="!px-5 !py-3 !text-xl">
+              {page.ask}
+            </BigBtn>
+          </div>
+          <div className="mx-auto max-w-2xl rounded-2xl bg-white/70 px-4 py-2 text-center text-sm text-ink/70">Grown-up: {page.tip}</div>
+          <div className="flex justify-center gap-1.5">
+            {story.pages.map((_, k) => (
+              <span key={k} className={`h-2.5 w-2.5 rounded-full ${k === i ? 'bg-ink' : 'bg-ink/20'}`} />
+            ))}
+          </div>
+        </div>
+      )}
+    </KidShell>
+  )
+}

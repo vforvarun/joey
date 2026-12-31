@@ -2,7 +2,7 @@
 // anything without a clip falls back to the device voice.
 import { QUIZZES } from './quizzes'
 import { ACTIVITIES } from './activities'
-import { ALPHABET, KEY_WORD } from './letters'
+import { ALPHABET, KEY_WORD, letterName } from './letters'
 import { STORIES } from './stories'
 import { CHAT } from './chat'
 import { SORTS, SHARE_THINGS, SHARE_FRIENDS, numWord, manyOf } from './numeracy'
@@ -22,6 +22,9 @@ export const SAY = {
   meWorld: 'All about me!',
   tapLetter: 'Tap a letter to hear it.',
   traceIt: 'Trace the letter with your finger.',
+  traceBig: 'Trace the capital letter with your finger.',
+  traceNumber: 'Trace the number with your finger.',
+  pickNumber: 'Which number shall we write?',
   traceName: 'Let’s write your name!',
   traceGreat: 'Beautiful writing!',
   traceMore: 'Keep going! Follow the grey line.',
@@ -48,7 +51,12 @@ export const SAY = {
 }
 
 /** Words Joey says for the alphabet board: "S. S is for sun." */
-export const letterLine = (l: string) => (l === 'x' ? `X. Fox ends with X.` : `${l.toUpperCase()}. ${l.toUpperCase()} is for ${KEY_WORD[l]}.`)
+export const letterLine = (l: string) => {
+  const n = capitalise(letterName(l))
+  return l === 'x' ? `${n}. Fox ends with ${letterName(l)}.` : `${n}. ${n} is for ${KEY_WORD[l]}.`
+}
+/** "Five." — said before tracing a number. */
+export const numberLine = (n: number) => `${capitalise(numWord(n))}.`
 export const shareAsk = (n: number, thing: string, friends: number) => `Share ${numWord(n)} ${n === 1 ? thing : manyOf(thing)} between ${numWord(friends)} friends.`
 export const shareEach = (each: number, thing: string) => `How many ${manyOf(thing)} does each friend get?`
 export const shareGot = (each: number, thing: string) => `Each friend gets ${numWord(each)}. That’s fair!`
@@ -72,6 +80,7 @@ export function allPhrases(): string[] {
     }
   }
   ALPHABET.forEach((l) => add(letterLine(l)))
+  for (let n = 0; n <= 20; n++) add(numberLine(n))
   STORIES.forEach((s) => {
     add(s.title)
     s.pages.forEach((p) => (add(p.text), add(p.ask)))

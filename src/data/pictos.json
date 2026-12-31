@@ -74,7 +74,6 @@
  "fan": 2612,
  "feather": 5545,
  "fish": 2520,
- "five": 2631,
  "flower": 3102,
  "football": 5917,
  "fox": 2623,
@@ -132,7 +131,6 @@
  "mum": 31148,
  "nest": 7173,
  "net": 6205,
- "nine": 2635,
  "nose": 2887,
  "nut": 8338,
  "octopus": 3379,
@@ -228,6 +226,7 @@
  "tile:stickers": 35425,
  "tile:stories": 2364,
  "tile:sums": 32769,
+ "tile:tracenum": 34771,
  "tile:where": 7047,
  "tile:write": 2380,
  "time:afternoon": 7268,
@@ -259,7 +258,6 @@
  "yellow": 2648,
  "yoyo": 8734,
  "zebra": 2324,
- "zero": 2626,
  "zip": 16897,
  "zoo": 4773
 }

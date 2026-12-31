@@ -1,30 +1,51 @@
 // Finger tracing: a big grey letter (or the child's name) to trace. Joey checks that most of the grey
 // line has been covered without scribbling everywhere, then cheers.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { Eraser } from 'lucide-react'
 import { KidShell, BigBtn } from '../../components/kid'
 import { Picto } from '../../components/Picto'
-import { ALPHABET, LETTER_GROUPS, KEY_WORD } from '../../data/letters'
-import { SAY, letterLine } from '../../data/phrases'
+import { LETTER_GROUPS, KEY_WORD } from '../../data/letters'
+import { numWord } from '../../data/numeracy'
+import { Dots } from '../../components/views'
+import { SAY, letterLine, numberLine } from '../../data/phrases'
 import { activity } from '../../data/activities'
 import { say, pickOne } from '../../lib/voice'
 import { useStore } from '../../lib/store'
 import { sfx, celebrate } from '../../lib/fx'
 
-const ORDER = LETTER_GROUPS.flat()
+// Three sets to trace: little letters (in teaching order), capital letters, and numbers 0–20.
+type TraceSet = 'letters' | 'capitals' | 'numbers'
+const LITTLE = LETTER_GROUPS.flat()
+const SETS: Record<TraceSet, { label: string; items: string[] }> = {
+  letters: { label: 'abc', items: LITTLE },
+  capitals: { label: 'ABC', items: LITTLE.map((l) => l.toUpperCase()) },
+  numbers: { label: '123', items: Array.from({ length: 21 }, (_, i) => String(i)) },
+}
+const setOf = (what: string): TraceSet | 'name' => (what === 'name' ? 'name' : /^\d+$/.test(what) ? 'numbers' : what === what.toUpperCase() ? 'capitals' : 'letters')
+const isSet = (x: string | null): x is TraceSet => x === 'letters' || x === 'capitals' || x === 'numbers'
+const homeOf = (set: TraceSet) => (set === 'letters' ? '/write' : `/write?set=${set}`)
 
 export function WriteHome() {
   const nav = useNavigate()
-  const act = activity('write')
+  const [params, setParams] = useSearchParams()
+  const set: TraceSet = isSet(params.get('set')) ? (params.get('set') as TraceSet) : 'letters'
+  const act = activity(set === 'numbers' ? 'tracenum' : 'write')
   const { profile, traced } = useStore()
   useEffect(() => {
-    say(SAY.pickLetter)
-  }, [])
+    say(set === 'numbers' ? SAY.pickNumber : SAY.pickLetter)
+  }, [set])
   return (
-    <KidShell title={act.title} color={act.color} back="/letters">
-      {profile.name && (
+    <KidShell title={act.title} color={act.color} back={set === 'numbers' ? '/numbers' : '/letters'}>
+      <div className="mb-5 flex justify-center gap-3">
+        {(Object.keys(SETS) as TraceSet[]).map((k) => (
+          <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => (sfx.tap(), setParams(k === 'letters' ? {} : { set: k }, { replace: true }))} className={`font-read rounded-full px-6 py-3 text-3xl font-bold shadow-[0_5px_0_0_rgba(0,0,0,0.12)] ${set === k ? 'text-white' : 'bg-white text-ink/70'}`} style={set === k ? { background: act.color } : {}}>
+            {SETS[k].label}
+          </motion.button>
+        ))}
+      </div>
+      {profile.name && set !== 'numbers' && (
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => nav('/write/name')} className="mb-5 flex w-full items-center justify-center gap-4 rounded-[2rem] bg-white px-6 py-4 shadow-[0_6px_0_0_rgba(0,0,0,0.1)]">
           <span className="h-16 w-16">
             <Picto k="tile:write" />
@@ -36,14 +57,21 @@ export function WriteHome() {
         </motion.button>
       )}
       <div className="grid grid-cols-5 gap-3 sm:grid-cols-7 lg:grid-cols-9">
-        {ORDER.map((l) => (
-          <motion.button key={l} whileTap={{ scale: 0.88 }} onClick={() => nav('/write/' + l)} className="font-read relative grid aspect-square place-items-center rounded-[1.4rem] bg-white text-5xl font-bold shadow-[0_6px_0_0_rgba(0,0,0,0.1)] sm:text-6xl" style={{ color: act.color }}>
+        {SETS[set].items.map((l) => (
+          <motion.button key={l} whileTap={{ scale: 0.88 }} onClick={() => nav('/write/' + l)} className={`font-read relative grid aspect-square place-items-center rounded-[1.4rem] bg-white font-bold shadow-[0_6px_0_0_rgba(0,0,0,0.1)] ${l.length > 1 ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'}`} style={{ color: act.color }}>
             {l}
             {traced[l] ? <span className="absolute right-1 top-0 text-base">⭐</span> : null}
           </motion.button>
         ))}
       </div>
-      <p className="mt-6 text-center text-sm text-ink/60">Grown-up tip: letters are in the order many Victorian schools teach them. Say the sound as your child traces. On each letter, “aA” switches to the capital letter.</p>
+      <p className="mt-6 text-center text-sm text-ink/60">
+        Grown-up tip:{' '}
+        {set === 'numbers'
+          ? 'count out loud as your child traces, then find that many things around the house. Most numerals start at the top.'
+          : set === 'capitals'
+            ? 'children mostly write little letters at school; capitals are for the start of their name and sentences.'
+            : 'letters are in the order many Victorian schools teach them. Say the sound as your child traces.'}
+      </p>
     </KidShell>
   )
 }
@@ -69,11 +97,14 @@ function samples(draw: (c: CanvasRenderingContext2D) => void, w: number, h: numb
 export function WriteLetter() {
   const { what = 'a' } = useParams()
   const nav = useNavigate()
-  const act = activity('write')
+  const kind = setOf(what)
+  const isName = kind === 'name'
+  const isNum = kind === 'numbers'
+  const act = activity(isNum ? 'tracenum' : 'write')
   const { profile, trace, earnSticker, logPlay, score } = useStore()
-  const isName = what === 'name'
-  const [caps, setCaps] = useState(false)
-  const text = isName ? nameText(profile.name) || 'Joey' : caps ? what.toUpperCase() : what
+  const text = isName ? nameText(profile.name) || 'Joey' : what
+  const lower = what.toLowerCase()
+  const spoken = isName ? SAY.traceName : isNum ? [numberLine(+what), SAY.traceNumber] : kind === 'capitals' ? [letterLine(lower), SAY.traceBig] : [letterLine(lower), SAY.traceIt]
   const wrap = useRef<HTMLDivElement>(null)
   const guide = useRef<HTMLCanvasElement>(null)
   const ink = useRef<HTMLCanvasElement>(null)
@@ -146,11 +177,11 @@ export function WriteLetter() {
   useEffect(() => {
     setState('go')
     layout()
-    say(isName ? SAY.traceName : [letterLine(what), SAY.traceIt])
+    say(spoken)
     const r = () => layout()
     window.addEventListener('resize', r)
     return () => window.removeEventListener('resize', r)
-  }, [layout, isName, what])
+  }, [layout, what]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pos = (e: React.PointerEvent): [number, number] => {
     const r = ink.current!.getBoundingClientRect()
@@ -218,11 +249,11 @@ export function WriteLetter() {
     sfx.right()
     celebrate()
     trace(isName ? 'name' : what)
-    score('write', act.codes, true)
+    score(act.id, act.codes, true)
     say([SAY.traceGreat, pickOne(SAY.great)])
     done.current++
     if (isName || done.current % 3 === 0) {
-      logPlay('write')
+      logPlay(act.id)
       setTimeout(() => earnSticker(), 1800)
     }
   }
@@ -232,25 +263,34 @@ export function WriteLetter() {
     setState('go')
   }
   const nextLetter = () => {
-    const i = ORDER.indexOf(what)
-    nav('/write/' + ORDER[(i + 1) % ORDER.length], { replace: true })
+    const items = SETS[kind as TraceSet].items
+    nav('/write/' + items[(items.indexOf(what) + 1) % items.length], { replace: true })
   }
 
-  const right = !isName ? (
-    <motion.button whileTap={{ scale: 0.9 }} onClick={() => setCaps(!caps)} className="font-read shrink-0 rounded-full bg-white px-5 py-2.5 text-2xl font-bold text-ink shadow-[0_4px_0_0_rgba(0,0,0,0.1)]" aria-label="Capital or little letter">
-      {caps ? 'Aa' : 'aA'}
-    </motion.button>
-  ) : undefined
+  // switch between little and capital letter
+  const right =
+    kind === 'letters' || kind === 'capitals' ? (
+      <motion.button whileTap={{ scale: 0.9 }} onClick={() => nav('/write/' + (kind === 'letters' ? what.toUpperCase() : lower), { replace: true })} className="font-read shrink-0 rounded-full bg-white px-5 py-2.5 text-2xl font-bold text-ink shadow-[0_4px_0_0_rgba(0,0,0,0.1)]" aria-label="Capital or little letter">
+        {kind === 'letters' ? 'A' : 'a'}
+      </motion.button>
+    ) : undefined
+  const back = isName ? '/write' : homeOf(kind as TraceSet)
 
   return (
-    <KidShell title={isName ? 'My name' : act.title} color={act.color} back="/write" right={right} mood={state === 'done' ? 'happy' : 'idle'}>
+    <KidShell title={isName ? 'My name' : act.title} color={act.color} back={back} right={right} mood={state === 'done' ? 'happy' : 'idle'}>
       <div className="flex flex-col items-center gap-4">
-        {!isName && ALPHABET.includes(what) && (
-          <button onClick={() => say(letterLine(what))} className="flex items-center gap-3 rounded-full bg-white px-5 py-2 shadow-sm">
+        {(kind === 'letters' || kind === 'capitals') && (
+          <button onClick={() => say(letterLine(lower))} className="flex items-center gap-3 rounded-full bg-white px-5 py-2 shadow-sm">
             <span className="h-12 w-12">
-              <Picto k={KEY_WORD[what]} />
+              <Picto k={KEY_WORD[lower]} />
             </span>
-            <span className="font-display text-xl font-bold text-ink/70">{KEY_WORD[what]}</span>
+            <span className="font-display text-xl font-bold text-ink/70">{KEY_WORD[lower]}</span>
+          </button>
+        )}
+        {isNum && (
+          <button onClick={() => say(numberLine(+what))} className="flex items-center gap-3 rounded-full bg-white px-5 py-2 shadow-sm">
+            {+what >= 1 && +what <= 10 && <Dots n={+what} layout="dice" size={52} />}
+            <span className="font-display text-xl font-bold text-ink/70">{numWord(+what)}</span>
           </button>
         )}
         <div ref={wrap} className="relative w-full overflow-hidden rounded-[2.5rem] bg-white shadow-[0_8px_0_0_rgba(0,0,0,0.08)]" style={{ touchAction: 'none' }}>
@@ -263,10 +303,10 @@ export function WriteLetter() {
               <Eraser /> {state === 'done' ? 'Again' : 'Clear'}
             </span>
           </BigBtn>
-          {state === 'done' && !isName && <BigBtn onClick={nextLetter}>Next letter →</BigBtn>}
+          {state === 'done' && !isName && <BigBtn onClick={nextLetter}>{isNum ? 'Next number →' : 'Next letter →'}</BigBtn>}
           {state === 'done' && isName && <BigBtn onClick={() => nav('/write')}>More letters</BigBtn>}
         </div>
-        <p className="max-w-xl text-center text-sm text-ink/60">Grown-up tip: {isName ? 'start with a capital letter, then little letters. Any letters from their name are a great start.' : 'start at the top. Say the sound as your child traces, and make it big — arms, sand and paint count too!'}</p>
+        <p className="max-w-xl text-center text-sm text-ink/60">Grown-up tip: {isName ? 'start with a capital letter, then little letters. Any letters from their name are a great start.' : isNum ? 'start at the top and say the number as your child traces. Then count out that many fingers or toys.' : 'start at the top. Say the sound as your child traces, and make it big — arms, sand and paint count too!'}</p>
       </div>
     </KidShell>
   )

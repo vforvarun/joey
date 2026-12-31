@@ -2,7 +2,7 @@
 // The spoken lines are plain strings, so scripts can list every phrase for recording (see phrases.ts).
 import { pick, sample, shuffle, between, nearby, rand } from '../lib/rand'
 import { wordOf } from './words'
-import { KEY_WORD, STARTS, SAME_SOUND, lettersUpTo, ALPHABET } from './letters'
+import { KEY_WORD, STARTS, SAME_SOUND, lettersUpTo, ALPHABET, letterName } from './letters'
 import { RHYMES, CLAPS, BLENDS, CVC, CVC_WORDS, SIGHT } from './literacy'
 import { numWord, COUNTABLES, countOf, SHAPES, SHAPE_THINGS, SHAPE_COLOURS, POSITIONS, POSITION_THINGS, COMPARE, TIMES, TIME_PIC, DAY_EVENTS, WEEKDAYS, SUM_STORIES, type Shape, type Position } from './numeracy'
 
@@ -54,7 +54,7 @@ const art = (w: string) => (/^[aeiou]/.test(w) ? 'an' : 'a')
 const named = (k: string) => wordOf(k)
 const picChoice = (k: string): Choice => ({ id: k, view: { kind: 'pic', k }, say: named(k) })
 const numChoice = (n: number): Choice => ({ id: String(n), view: { kind: 'num', n }, say: numWord(n) })
-const letterSay = (l: string) => l.toUpperCase()
+const letterSay = (l: string) => letterName(l)
 
 // ---------------------------------------------------------------- literacy
 const abc: QuizDef = {
@@ -69,9 +69,9 @@ const abc: QuizDef = {
     return {
       ask,
       show: { kind: 'view', view: { kind: 'pic', k: w } },
-      choices: shuffle([l, ...others]).map((x) => ({ id: x, view: { kind: 'letter', text: x }, say: letterSay(x) })),
+      choices: shuffle([l, ...others]).map((x) => ({ id: x, view: { kind: 'letter', text: x }, say: capital(letterSay(x)) })),
       answer: l,
-      reveal: [`${letterSay(l)}. ${letterSay(l)} is for ${w}.`],
+      reveal: [`${capital(letterSay(l))}. ${capital(letterSay(l))} is for ${w}.`],
     }
   },
 }
@@ -88,7 +88,7 @@ const bigsmall: QuizDef = {
     return {
       ask: [toSmall ? `This is big ${letterSay(l)}. Find little ${letterSay(l)}.` : `This is little ${letterSay(l)}. Find big ${letterSay(l)}.`],
       show: { kind: 'view', view: { kind: 'letter', text: toSmall ? l.toUpperCase() : l } },
-      choices: shuffle([l, ...others]).map((x) => ({ id: toSmall ? x : x.toUpperCase(), view: { kind: 'letter', text: toSmall ? x : x.toUpperCase() }, say: letterSay(x) })),
+      choices: shuffle([l, ...others]).map((x) => ({ id: toSmall ? x : x.toUpperCase(), view: { kind: 'letter', text: toSmall ? x : x.toUpperCase() }, say: capital(letterSay(x)) })),
       answer: target,
       reveal: [toSmall ? `Big ${letterSay(l)}, little ${letterSay(l)}.` : `Little ${letterSay(l)}, big ${letterSay(l)}.`],
     }
@@ -194,7 +194,7 @@ const read: QuizDef = {
       show: { kind: 'view', view: { kind: 'word', text: w } },
       choices: shuffle([w, ...others]).map((k) => ({ ...picChoice(k), say: undefined })),
       answer: w,
-      reveal: [`${w.split('').map(letterSay).join(', ')}. ${capital(w)}!`],
+      reveal: [`${capital(w.split('').map(letterSay).join(', '))}. ${capital(w)}!`],
       wide: level === 4,
     }
   },

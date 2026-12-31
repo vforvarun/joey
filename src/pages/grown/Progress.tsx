@@ -56,14 +56,18 @@ export function ProgressPage() {
         </Card>
       ))}
       <Card className="mt-4 p-5">
-        <h2 className="text-lg font-bold">✍️ Letters traced</h2>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {ALPHABET.map((l) => (
-            <span key={l} className={`font-read grid h-10 w-10 place-items-center rounded-xl text-xl font-bold ${s.traced[l] ? 'bg-mint text-white' : 'bg-cream text-ink-soft'}`}>
-              {l}
-            </span>
-          ))}
-          <span className={`grid h-10 place-items-center rounded-xl px-3 text-sm font-bold ${s.traced.name ? 'bg-mint text-white' : 'bg-cream text-ink-soft'}`}>name ×{s.traced.name ?? 0}</span>
+        <h2 className="text-lg font-bold">✍️ Traced</h2>
+        {[ALPHABET, ALPHABET.map((l) => l.toUpperCase()), Array.from({ length: 21 }, (_, i) => String(i))].map((row, r) => (
+          <div key={r} className="mt-2 flex flex-wrap gap-1.5">
+            {row.map((l) => (
+              <span key={l} className={`font-read grid h-10 min-w-10 place-items-center rounded-xl px-1 text-xl font-bold ${s.traced[l] ? 'bg-mint text-white' : 'bg-cream text-ink-soft'}`}>
+                {l}
+              </span>
+            ))}
+          </div>
+        ))}
+        <div className="mt-2">
+          <span className={`inline-grid h-10 place-items-center rounded-xl px-3 text-sm font-bold ${s.traced.name ? 'bg-mint text-white' : 'bg-cream text-ink-soft'}`}>name ×{s.traced.name ?? 0}</span>
         </div>
       </Card>
       <Card className="mt-4 p-5">

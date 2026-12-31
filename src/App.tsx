@@ -10,6 +10,7 @@ import { Share } from './pages/play/Share'
 import { Sort } from './pages/play/Sort'
 import { StoriesHome, StoryReader } from './pages/play/Stories'
 import { Chat } from './pages/play/Chat'
+import { CountingHome, CountingGame } from './pages/play/Counting'
 import { Stickers } from './pages/play/Stickers'
 import { Gate, GrownRoute } from './pages/grown/Gate'
 import { GrownHome } from './pages/grown/GrownHome'
@@ -39,6 +40,8 @@ export default function App() {
           <Route path="/stories" element={<StoriesHome />} />
           <Route path="/stories/:id" element={<StoryReader />} />
           <Route path="/chat" element={<Chat />} />
+          <Route path="/counting" element={<CountingHome />} />
+          <Route path="/counting/:mode" element={<CountingGame />} />
           <Route path="/stickers" element={<Stickers />} />
           <Route path="/gate" element={<Gate />} />
           <Route element={<GrownRoute />}>

@@ -34,6 +34,7 @@ export const ACTIVITIES: Activity[] = [
   q('quick', 'Quick look', 'numbers', '#3a86ff', ['VC2MFN02'], 'See how many dots at a glance (subitising).'),
   q('numbers', 'Find the number', 'numbers', '#9b5de5', ['VC2MFN01'], 'Hear a number and find the numeral, from 0 to 20.'),
   { id: 'tracenum', title: 'Trace numbers', world: 'numbers', color: '#00bbf9', codes: ['VC2MFN01'], about: 'Trace the numbers 0 to 20 with a finger.', route: '/write?set=numbers' },
+  { id: 'counting', title: 'Count up, count down', world: 'numbers', color: '#e76f51', codes: ['VC2MFN01'], about: 'Say the numbers forwards and backwards: count along with Joey, then say the next number and tap to check.', route: '/counting' },
   q('next', 'What comes next?', 'numbers', '#2ec4b6', ['VC2MFN01'], 'Count on, and find the number before or after.'),
   q('more', 'Which has more?', 'numbers', '#f15bb5', ['VC2MFN03'], 'Compare two groups — without being tricked by bigger pictures.'),
   q('frame', 'Make 5 and 10', 'numbers', '#06d6a0', ['VC2MFN04'], 'Ten frames and hidden bears: parts that make a whole.'),

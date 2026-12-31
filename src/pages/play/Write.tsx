@@ -1,9 +1,10 @@
-// Finger tracing: a big grey letter (or the child's name) to trace. Joey checks that most of the grey
-// line has been covered without scribbling everywhere, then cheers.
-import { useCallback, useEffect, useRef, useState } from 'react'
+// Finger tracing of letters, capitals, numbers and the child's name: Joey shows how (start dot, arrows,
+// a demo), the line fills with colour as the child follows it, and a big "Well done!" shows at the end.
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { motion } from 'motion/react'
-import { Eraser } from 'lucide-react'
+import { motion, AnimatePresence } from 'motion/react'
+import { Eraser, Play } from 'lucide-react'
+import { Tracer, type TracerHandle } from '../../components/Tracer'
 import { KidShell, BigBtn } from '../../components/kid'
 import { Picto } from '../../components/Picto'
 import { LETTER_GROUPS, KEY_WORD } from '../../data/letters'
@@ -81,19 +82,6 @@ const nameText = (n: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()
 }
 
-/** Sample points (in CSS pixels) of a drawn shape. */
-function samples(draw: (c: CanvasRenderingContext2D) => void, w: number, h: number, step: number) {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const x = c.getContext('2d', { willReadFrequently: true })!
-  draw(x)
-  const d = x.getImageData(0, 0, w, h).data
-  const pts: number[] = []
-  for (let y = 0; y < h; y += step) for (let xx = 0; xx < w; xx += step) if (d[(y * w + xx) * 4 + 3] > 40) pts.push(y * w + xx)
-  return pts
-}
-
 export function WriteLetter() {
   const { what = 'a' } = useParams()
   const nav = useNavigate()
@@ -105,166 +93,59 @@ export function WriteLetter() {
   const text = isName ? nameText(profile.name) || 'Joey' : what
   const lower = what.toLowerCase()
   const spoken = isName ? SAY.traceName : isNum ? [numberLine(+what), SAY.traceNumber] : kind === 'capitals' ? [letterLine(lower), SAY.traceBig] : [letterLine(lower), SAY.traceIt]
-  const wrap = useRef<HTMLDivElement>(null)
-  const guide = useRef<HTMLCanvasElement>(null)
-  const ink = useRef<HTMLCanvasElement>(null)
-  const geo = useRef({ w: 0, h: 0, font: 0, line: 0, pts: [] as number[], near: new Set<number>() })
-  const drawing = useRef(false)
-  const last = useRef<[number, number] | null>(null)
-  const [state, setState] = useState<'go' | 'done'>('go')
-  const [ready, setReady] = useState(false)
-  const done = useRef(0)
-
-  const layout = useCallback(async () => {
-    const el = wrap.current
-    if (!el || !guide.current || !ink.current) return
-    await document.fonts.load('700 200px Andika').catch(() => {})
-    const w = Math.floor(el.clientWidth)
-    const h = Math.min(420, Math.max(260, Math.floor(window.innerHeight * 0.45)))
-    const dpr = window.devicePixelRatio || 1
-    for (const c of [guide.current, ink.current]) {
-      c.width = w * dpr
-      c.height = h * dpr
-      c.style.width = w + 'px'
-      c.style.height = h + 'px'
-      c.getContext('2d')!.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    // biggest font whose actual letter shapes fit the box, centred on their outline
-    const m = guide.current.getContext('2d')!
-    const fit = (size: number) => {
-      m.font = `700 ${size}px Andika, sans-serif`
-      const t = m.measureText(text)
-      return { w: t.actualBoundingBoxLeft + t.actualBoundingBoxRight, up: t.actualBoundingBoxAscent, down: t.actualBoundingBoxDescent, left: t.actualBoundingBoxLeft }
-    }
-    let font = 100
-    const b100 = fit(font)
-    font = Math.min((h * 0.8 * 100) / (b100.up + b100.down), (w * 0.88 * 100) / b100.w)
-    const bb = fit(font)
-    const x0 = (w - bb.w) / 2 + bb.left
-    const y0 = (h - (bb.up + bb.down)) / 2 + bb.up
-    const line = Math.max(14, Math.min(font * 0.11, 40))
-    const paint = (c: CanvasRenderingContext2D, extra = 0) => {
-      c.font = `700 ${font}px Andika, sans-serif`
-      c.textAlign = 'left'
-      c.textBaseline = 'alphabetic'
-      c.fillStyle = '#000'
-      c.fillText(text, x0, y0)
-      if (extra) {
-        c.lineWidth = extra
-        c.lineJoin = 'round'
-        c.strokeStyle = '#000'
-        c.strokeText(text, x0, y0)
-      }
-    }
-    // visible guide
-    m.clearRect(0, 0, w, h)
-    m.save()
-    m.font = `700 ${font}px Andika, sans-serif`
-    m.textAlign = 'left'
-    m.fillStyle = '#e4e1f2'
-    m.fillText(text, x0, y0)
-    m.setLineDash([6, 8])
-    m.lineWidth = 2
-    m.strokeStyle = '#b9b4d6'
-    m.strokeText(text, x0, y0)
-    m.restore()
-    const step = 6
-    geo.current = { w, h, font, line, pts: samples((c) => paint(c), w, h, step), near: new Set(samples((c) => paint(c, line * 2.4), w, h, step)) }
-    ink.current.getContext('2d')!.clearRect(0, 0, w, h)
-    setReady(true)
-  }, [text])
+  const tracer = useRef<TracerHandle>(null)
+  const [done, setDone] = useState(false)
+  const [round, setRound] = useState(0)
+  const count = useRef(0)
+  const lastHint = useRef(0)
+  const [h, setH] = useState(360)
 
   useEffect(() => {
-    setState('go')
-    layout()
-    say(spoken)
-    const r = () => layout()
+    const r = () => setH(Math.min(440, Math.max(240, Math.floor(window.innerHeight * 0.46))))
+    r()
     window.addEventListener('resize', r)
     return () => window.removeEventListener('resize', r)
-  }, [layout, what]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
+  // say the letter, then show how to write it
+  useEffect(() => {
+    setDone(false)
+    let cancel = false
+    ;(async () => {
+      await say([...(Array.isArray(spoken) ? spoken : [spoken]), SAY.watchMe], 200)
+      if (!cancel) tracer.current?.demo()
+    })()
+    return () => {
+      cancel = true
+    }
+  }, [what]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pos = (e: React.PointerEvent): [number, number] => {
-    const r = ink.current!.getBoundingClientRect()
-    return [e.clientX - r.left, e.clientY - r.top]
-  }
-  const down = (e: React.PointerEvent) => {
-    if (state === 'done') return
-    ;(e.target as Element).setPointerCapture(e.pointerId)
-    drawing.current = true
-    last.current = pos(e)
-    move(e)
-  }
-  const move = (e: React.PointerEvent) => {
-    if (!drawing.current || !last.current) return
-    const c = ink.current!.getContext('2d')!
-    const p = pos(e)
-    c.strokeStyle = act.color
-    c.lineWidth = geo.current.line
-    c.lineCap = 'round'
-    c.lineJoin = 'round'
-    c.beginPath()
-    c.moveTo(...last.current)
-    c.lineTo(...p)
-    c.stroke()
-    last.current = p
-  }
-  const up = () => {
-    if (!drawing.current) return
-    drawing.current = false
-    check()
-  }
-  const check = () => {
-    const { w, h, pts, near } = geo.current
-    if (!pts.length) return
-    const dpr = window.devicePixelRatio || 1
-    const W = ink.current!.width
-    const d = ink.current!.getContext('2d')!.getImageData(0, 0, W, ink.current!.height).data
-    const at = (i: number) => {
-      const x = i % w
-      const y = Math.floor(i / w)
-      return d[(Math.floor(y * dpr) * W + Math.floor(x * dpr)) * 4 + 3] > 40
-    }
-    const covered = pts.filter(at).length / pts.length
-    let inked = 0
-    let outside = 0
-    for (let y = 0; y < h; y += 6)
-      for (let x = 0; x < w; x += 6) {
-        const i = y * w + x
-        if (at(i)) {
-          inked++
-          if (!near.has(i)) outside++
-        }
-      }
-    // lots of ink off the letter = scribbling; small slips are fine
-    if (inked && outside / inked > 0.3 && outside > pts.length * 0.4) {
-      sfx.wrong()
-      say(SAY.traceMore)
-      clear()
-      return
-    }
-    if (covered >= (isName ? 0.72 : 0.8)) win()
-  }
   const win = () => {
-    setState('done')
+    setDone(true)
     sfx.right()
     celebrate()
     trace(isName ? 'name' : what)
     score(act.id, act.codes, true)
     say([SAY.traceGreat, pickOne(SAY.great)])
-    done.current++
-    if (isName || done.current % 3 === 0) {
+    count.current++
+    if (isName || count.current % 3 === 0) {
       logPlay(act.id)
-      setTimeout(() => earnSticker(), 1800)
+      setTimeout(() => earnSticker(), 2200)
     }
   }
-  const clear = () => {
-    const { w, h } = geo.current
-    ink.current?.getContext('2d')!.clearRect(0, 0, w, h)
-    setState('go')
+  const again = () => {
+    sfx.tap()
+    tracer.current?.reset()
+    setRound((r) => r + 1)
+    setDone(false)
   }
-  const nextLetter = () => {
+  const next = () => {
     const items = SETS[kind as TraceSet].items
     nav('/write/' + items[(items.indexOf(what) + 1) % items.length], { replace: true })
+  }
+  const offStart = () => {
+    if (Date.now() - lastHint.current < 5000) return
+    lastHint.current = Date.now()
+    say(SAY.traceStart)
   }
 
   // switch between little and capital letter
@@ -277,8 +158,8 @@ export function WriteLetter() {
   const back = isName ? '/write' : homeOf(kind as TraceSet)
 
   return (
-    <KidShell title={isName ? 'My name' : act.title} color={act.color} back={back} right={right} mood={state === 'done' ? 'happy' : 'idle'}>
-      <div className="flex flex-col items-center gap-4">
+    <KidShell title={isName ? 'My name' : act.title} color={act.color} back={back} right={right} mood={done ? 'happy' : 'idle'}>
+      <div className="flex select-none flex-col items-center gap-4">
         {(kind === 'letters' || kind === 'capitals') && (
           <button onClick={() => say(letterLine(lower))} className="flex items-center gap-3 rounded-full bg-white px-5 py-2 shadow-sm">
             <span className="h-12 w-12">
@@ -293,20 +174,42 @@ export function WriteLetter() {
             <span className="font-display text-xl font-bold text-ink/70">{numWord(+what)}</span>
           </button>
         )}
-        <div ref={wrap} className="relative w-full overflow-hidden rounded-[2.5rem] bg-white shadow-[0_8px_0_0_rgba(0,0,0,0.08)]" style={{ touchAction: 'none' }}>
-          <canvas ref={guide} className="block" />
-          <canvas ref={ink} className={`absolute inset-0 ${ready ? '' : 'opacity-0'}`} style={{ touchAction: 'none' }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} />
+        <div className="relative w-full overflow-hidden rounded-[2.5rem] bg-white px-2 shadow-[0_8px_0_0_rgba(0,0,0,0.08)]">
+          <Tracer key={what + round} ref={tracer} text={text} color={act.color} height={h} onDone={win} onStroke={() => sfx.tap()} onOffStart={offStart} />
+          <AnimatePresence>
+            {done && (
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-white/60 backdrop-blur-[1px]">
+                <motion.div initial={{ scale: 0.5, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', bounce: 0.5 }} className="flex flex-col items-center gap-3 rounded-[2rem] bg-white px-8 py-6 shadow-[var(--shadow-lift)]">
+                  <div className="text-5xl">⭐⭐⭐</div>
+                  <div className="font-display text-4xl font-bold" style={{ color: act.color }}>
+                    Well done!
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <BigBtn color="#9b5de5" onClick={again}>
+                      Again
+                    </BigBtn>
+                    {isName ? <BigBtn onClick={() => nav('/write')}>More letters</BigBtn> : <BigBtn onClick={next}>{isNum ? 'Next number →' : 'Next letter →'}</BigBtn>}
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-        <div className="flex flex-wrap justify-center gap-4">
-          <BigBtn color="#9b5de5" onClick={clear}>
-            <span className="inline-flex items-center gap-2">
-              <Eraser /> {state === 'done' ? 'Again' : 'Clear'}
-            </span>
-          </BigBtn>
-          {state === 'done' && !isName && <BigBtn onClick={nextLetter}>{isNum ? 'Next number →' : 'Next letter →'}</BigBtn>}
-          {state === 'done' && isName && <BigBtn onClick={() => nav('/write')}>More letters</BigBtn>}
-        </div>
-        <p className="max-w-xl text-center text-sm text-ink/60">Grown-up tip: {isName ? 'start with a capital letter, then little letters. Any letters from their name are a great start.' : isNum ? 'start at the top and say the number as your child traces. Then count out that many fingers or toys.' : 'start at the top. Say the sound as your child traces, and make it big — arms, sand and paint count too!'}</p>
+        {!done && (
+          <div className="flex flex-wrap justify-center gap-4">
+            <BigBtn color="#9b5de5" onClick={() => (sfx.tap(), say(SAY.watchMe), tracer.current?.demo())}>
+              <span className="inline-flex items-center gap-2">
+                <Play /> Show me
+              </span>
+            </BigBtn>
+            <BigBtn color="#ff6b6b" onClick={again}>
+              <span className="inline-flex items-center gap-2">
+                <Eraser /> Start again
+              </span>
+            </BigBtn>
+          </div>
+        )}
+        <p className="max-w-xl text-center text-sm text-ink/60">Grown-up tip: start at the green dot and follow the arrows — the line fills with colour as your child goes. {isName ? 'Capital letter first, then little letters.' : isNum ? 'Say the number as your child traces, then count out that many fingers or toys.' : 'Say the sound as your child traces. Big movements in the air, sand or paint help too!'}</p>
       </div>
     </KidShell>
   )

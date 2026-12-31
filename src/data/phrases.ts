@@ -27,7 +27,8 @@ export const SAY = {
   pickNumber: 'Which number shall we write?',
   traceName: 'Let’s write your name!',
   traceGreat: 'Beautiful writing!',
-  traceMore: 'Keep going! Follow the grey line.',
+  traceStart: 'Start at the green dot.',
+  watchMe: 'Watch me first!',
   pickLetter: 'Which letter shall we write?',
   pickStory: 'Which story shall we read?',
   theEnd: 'The end!',
@@ -48,6 +49,13 @@ export const SAY = {
   same: 'They’re the same!',
   lookAgain: 'Look again!',
   stickersIntro: 'Look at all your stickers!',
+  countPick: 'Shall we count up, or count down?',
+  countUpIntro: 'Let’s count up! Count with me.',
+  countDownIntro: 'Let’s count down, like a rocket! Count with me.',
+  countWithMe: 'Count with me.',
+  countYourTurn: 'Your turn! Say the next number, then tap to check.',
+  countDone: 'Great counting!',
+  blastOff: 'Blast off!',
 }
 
 /** Words Joey says for the alphabet board: "S. S is for sun." */
@@ -55,7 +63,9 @@ export const letterLine = (l: string) => {
   const n = capitalise(letterName(l))
   return l === 'x' ? `${n}. Fox ends with ${letterName(l)}.` : `${n}. ${n} is for ${KEY_WORD[l]}.`
 }
-/** "Five." — said before tracing a number. */
+/** "Let's count on from six." */
+export const countFrom = (n: number) => `Let’s count on from ${numWord(n)}.`
+/** "Five." — said before tracing a number, and when counting. */
 export const numberLine = (n: number) => `${capitalise(numWord(n))}.`
 export const shareAsk = (n: number, thing: string, friends: number) => `Share ${numWord(n)} ${n === 1 ? thing : manyOf(thing)} between ${numWord(friends)} friends.`
 export const shareEach = (each: number, thing: string) => `How many ${manyOf(thing)} does each friend get?`
@@ -81,6 +91,7 @@ export function allPhrases(): string[] {
   }
   ALPHABET.forEach((l) => add(letterLine(l)))
   for (let n = 0; n <= 20; n++) add(numberLine(n))
+  for (let n = 3; n <= 12; n++) add(countFrom(n))
   STORIES.forEach((s) => {
     add(s.title)
     s.pages.forEach((p) => (add(p.text), add(p.ask)))

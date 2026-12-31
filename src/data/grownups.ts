@@ -53,7 +53,7 @@ export const CHECK_GROUPS: { id: string; title: string; emoji: string; items: { 
   {
     id: 'numbers', title: 'Numbers and shapes', emoji: '🔢',
     items: [
-      { id: 'count10', text: 'Counts to 10 out loud', activity: 'next' },
+      { id: 'count10', text: 'Counts to 10 out loud, and back down from 5', activity: 'counting' },
       { id: 'count5', text: 'Counts 5 objects, touching each one once', activity: 'count' },
       { id: 'numerals', text: 'Recognises some numbers (like 1–5)', activity: 'numbers' },
       { id: 'more', text: 'Says which group has more', activity: 'more' },
@@ -95,7 +95,7 @@ export const CHECK_GROUPS: { id: string; title: string; emoji: string; items: { 
 /** A four-week lead-up, counted back from the important date (week 1 is furthest away). */
 export const WEEK_PLAN: { title: string; emoji: string; focus: string; activities: string[]; offScreen: string }[] = [
   { title: 'All about me', emoji: '🙋', focus: 'Name, age, family and favourite things — the heart of a first school chat.', activities: ['chat', 'write', 'alphabet'], offScreen: 'Make an “All about me” poster together: a drawing, their name, their favourite things.' },
-  { title: 'Counting and shapes', emoji: '🔢', focus: 'Counting objects carefully, numbers to 10, shapes and colours.', activities: ['count', 'quick', 'shapes', 'more'], offScreen: 'Count everything: stairs, grapes, cars. Go on a shape hunt around the house.' },
+  { title: 'Counting and shapes', emoji: '🔢', focus: 'Counting objects carefully, numbers to 10, shapes and colours.', activities: ['count', 'counting', 'quick', 'shapes', 'more'], offScreen: 'Count everything: stairs, grapes, cars. Go on a shape hunt around the house.' },
   { title: 'Sounds and stories', emoji: '📚', focus: 'Rhymes, beats in words, first sounds, and talking about stories.', activities: ['rhyme', 'clap', 'first', 'stories'], offScreen: 'Read a book every day and ask “What happened?”. Sing rhymes and leave out the last word.' },
   { title: 'Ready, set, school!', emoji: '🎒', focus: 'Independence and routines: lunchbox, toilet, hat, shoes, saying goodbye.', activities: ['chat', 'myday', 'where'], offScreen: 'Practise the school morning: dress, breakfast, pack the bag, walk or drive past the school.' },
 ]

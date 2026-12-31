@@ -8,7 +8,7 @@ import { CHAT } from './chat'
 import { ACTIVITIES } from './activities'
 
 /** Picture keys used in code rather than content. */
-export const CODE_KEYS = ['bear', 'cave', 'apple', 'ball', 'book', 'kite', 'teddy', 'banana', 'star', 'flower', 'car', 'duck', 'leaf', 'lunchbox', 'school', 'teacher']
+export const CODE_KEYS = ['bear', 'cave', 'apple', 'ball', 'book', 'kite', 'teddy', 'banana', 'star', 'flower', 'car', 'duck', 'leaf', 'lunchbox', 'school', 'teacher', 'rocket']
 
 export function allPictureKeys(): string[] {
   const keys = new Set<string>([

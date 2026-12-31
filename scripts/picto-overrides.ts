@@ -2,7 +2,7 @@
 export const OVERRIDE: Record<string, number> = {
   // checked for Joey
   tap: 2414, lunchbox: 39457, pram: 26300, pup: 7202, red: 2808, 'time:lunchtime': 38057, 'tile:first': 27073, 'tile:rhyme': 22763, 'tile:sums': 32769,
-  'tile:next': 27331, 'tile:bigsmall': 39460, 'tile:sight': 6240, 'tile:tracenum': 34771,
+  'tile:next': 27331, 'tile:bigsmall': 39460, 'tile:sight': 6240, 'tile:tracenum': 34771, 'tile:counting': 2344,
   // from Chirp
   "act:brushing": 2326, "act:clapping": 4563, "act:hugging": 4550, "act:sleeping": 2369, "act:waving": 34467, apple: 2462, backpack: 2475, ball: 3241,
   balloon: 8313, banana: 2530, bat: 2903, bath: 32142, beach: 2826, bear: 2488, bed: 2304, bee: 2239,

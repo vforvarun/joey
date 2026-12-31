@@ -11,6 +11,8 @@ export interface Profile {
   /** An important date the grown-up is preparing for, e.g. a school interview (yyyy-mm-dd). */
   keyDate: string
   keyDateLabel: string
+  /** Tracing style: simple print, or Victorian Modern Cursive (sloped, with exit flicks). */
+  hand: 'print' | 'vmc'
 }
 
 export interface DayLog {
@@ -56,7 +58,7 @@ interface State {
 export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const initial = {
-  profile: { name: '', avatar: '🦘', voice: 'natural' as const, rate: 1, sound: true, setup: false, keyDate: '', keyDateLabel: 'School interview' },
+  profile: { name: '', avatar: '🦘', voice: 'natural' as const, rate: 1, sound: true, setup: false, keyDate: '', keyDateLabel: 'School interview', hand: 'print' as const },
   stickers: [] as string[],
   days: {} as Record<string, DayLog>,
   games: {} as Record<string, Tally>,

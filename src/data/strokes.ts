@@ -141,22 +141,126 @@ const DIGITS: Record<string, Glyph> = {
 
 export const GLYPHS: Record<string, Glyph> = { ...LOWER, ...UPPER, ...DIGITS }
 
-const GAP = 8
+// ——— Victorian Modern Cursive ———
+// Drawn upright on its own lines (top 10, middle 45, base 80, tails 115: equal thirds), then sloped to the right.
+// Little letters finish with an exit flick (most up and to the right; b, o, r, v, w at the middle line; g, j, y, z
+// tails curl to the left); m, n, r, x and z have a rounded entry. Shapes follow the Playwrite AU VIC font
+// (TypeTogether, OFL), which is modelled on the Victorian school model.
+export type Hand = 'print' | 'vmc'
+export const HAND_LINES: Record<Hand, typeof LINES> = { print: LINES, vmc: { top: 10, mid: 45, base: 80, tail: 115 } }
+const SLANT = 0.3 // ≈ 17°, measured from the font
+
+/** Exit flick at the bottom of a down stroke at x. */
+const exit = (p: Pen, x: number) => p.L(x, 73).A(x + 5, 73, 5, 7, 180, 25).L(x + 11, 70)
+/** Rounded entry into a down stroke at x (m, n, r, x). */
+const entry = (x: number) => on(x, 50, 5, 5, 180).A(x, 50, 5, 5, 180, 270)
+const BOWL = [16, 62.5, 14, 17.5] as const // a c d g o q
+
+const VLOWER: Record<string, Stroke[]> = {
+  a: [exit(on(...BOWL, -70).A(...BOWL, -70, -360).L(30, 45), 30).s],
+  b: [M(4, 10).L(4, 64).A(16, 63, 12, 17, 180, -50).L(31, 46).s],
+  c: [on(...BOWL, -45).A(...BOWL, -45, -318).L(34, 69).s],
+  d: [exit(on(...BOWL, -60).A(...BOWL, -60, -360).L(30, 10), 30).s],
+  e: [M(2, 62.5).L(30, 62.5).A(...BOWL, 0, -318).L(34, 69).s],
+  f: [on(16, 21, 8, 11, -35).A(16, 21, 8, 11, -35, -180).L(8, 113).s, line(0, 45, 20, 45)],
+  g: [on(...BOWL, -70).A(...BOWL, -70, -360).L(30, 45).L(30, 104).A(19, 104, 11, 11, 0, 160).s],
+  h: [exit(M(4, 10).L(4, 80).L(4, 60).A(16.5, 60, 12.5, 15, 180, 360), 29).s],
+  i: [exit(M(5, 45), 5).s, dot(5, 30)],
+  j: [M(10, 45).L(10, 104).A(1, 104, 9, 10, 0, 160).s, dot(10, 30)],
+  k: [M(4, 10).L(4, 80).L(4, 63).A(14, 57, 10, 10, 150, 480).L(23, 77).L(31, 70).s],
+  l: [exit(M(5, 10), 5).s],
+  m: [exit(entry(5).L(5, 80).L(5, 60).A(17, 60, 12, 15, 180, 360).L(29, 80).L(29, 60).A(41.5, 60, 12.5, 15, 180, 360), 54).s],
+  n: [exit(entry(5).L(5, 80).L(5, 60).A(17, 60, 12, 15, 180, 360), 29).s],
+  o: [on(...BOWL, -70).A(...BOWL, -70, -430).L(36, 46).s],
+  p: [exit(M(5, 45).L(5, 115).L(5, 60).A(17, 60, 12, 15, 180, 360), 29).s],
+  q: [on(...BOWL, -70).A(...BOWL, -70, -360).L(30, 45).L(30, 114).L(38, 102).s],
+  r: [entry(5).L(5, 80).L(5, 62).A(17, 62, 12, 14, 180, 290).L(30, 50).s],
+  s: [on(13, 53, 10, 8, -25).A(13, 53, 10, 8, -25, -270).A(13, 71, 11, 9, -90, 160).s],
+  t: [exit(M(5, 25), 5).s, line(-1, 46, 17, 46)],
+  u: [exit(M(5, 45).L(5, 63).A(15.5, 63, 10.5, 17, 180, 0).L(26, 45), 26).s],
+  v: [M(3, 45).L(3, 63).A(15, 63, 12, 17, 180, -50).L(31, 46).s],
+  w: [M(3, 45).L(3, 63).A(14, 63, 11, 17, 180, 0).L(25, 48).L(25, 63).A(36, 63, 11, 17, 180, -50).L(52, 46).s],
+  x: [on(9, 63, 9, 16, -150).A(9, 63, 9, 16, -150, 150).s, on(27, 63, 9, 16, -30).A(27, 63, 9, 16, -30, -330).s],
+  y: [M(5, 45).L(5, 63).A(15.5, 63, 10.5, 17, 180, 0).L(26, 45).L(26, 104).A(16, 104, 10, 11, 0, 160).s],
+  z: [entry(4).L(22, 46).L(9, 64).L(12, 64).A(12, 88.5, 15, 24.5, -90, 140).s],
+}
+
+const VUPPER: Record<string, Stroke[]> = {
+  A: [line(25, 10, 2, 80), line(25, 10, 49, 80), line(12, 57, 40, 57)],
+  B: [line(4, 10, 4, 80), M(4, 10).L(20, 10).A(20, 26.5, 19, 16.5, -90, 90).L(22, 43).A(22, 61.5, 21, 18.5, -90, 90).L(4, 80).s],
+  C: [on(29, 45, 27, 35, -42).A(29, 45, 27, 35, -42, -329).s],
+  D: [line(4, 10, 4, 80), M(4, 10).L(18, 10).A(18, 45, 35, 35, -90, 90).L(4, 80).s],
+  E: [line(4, 10, 4, 80), line(4, 10, 41, 10), line(4, 44, 35, 44), line(4, 80, 39, 80)],
+  F: [line(4, 10, 4, 80), line(4, 10, 39, 10), line(4, 45, 34, 45)],
+  G: [on(28, 45, 26, 35, -40).A(28, 45, 26, 35, -40, -330).L(53, 45).L(53, 80).s],
+  H: [line(4, 10, 4, 80), line(48, 10, 48, 80), line(4, 44, 48, 44)],
+  I: [line(4, 10, 4, 80)],
+  J: [M(38, 10).L(38, 62).A(21, 62, 17, 18, 0, 160).s],
+  K: [line(4, 10, 4, 80), M(39, 10).L(6, 43).L(42, 80).s],
+  L: [M(4, 10).L(4, 80).L(36, 80).s],
+  M: [M(2, 80).L(13, 10).L(37, 80).L(58, 10).L(72, 80).s],
+  N: [M(4, 80).L(4, 10).L(49, 80).L(49, 10).s],
+  O: [on(31, 45, 29, 35, -90).A(31, 45, 29, 35, -90, -450).s],
+  P: [line(4, 10, 4, 80), M(4, 10).L(22, 10).A(22, 29, 22, 19, -90, 90).L(4, 48).s],
+  Q: [on(31, 45, 29, 35, -90).A(31, 45, 29, 35, -90, -450).s, line(33, 66, 51, 94)],
+  R: [line(4, 10, 4, 80), M(4, 10).L(21, 10).A(21, 28, 21, 18, -90, 90).L(4, 46).s, line(8, 46, 42, 79)],
+  S: [on(22, 28, 19, 18, -30).A(22, 28, 19, 18, -30, -270).A(23, 63, 21, 17, -90, 155).s],
+  T: [line(26, 10, 26, 80), line(2, 10, 53, 10)],
+  U: [M(4, 10).L(4, 55).A(27, 55, 23, 25, 180, 0).L(50, 10).L(50, 80).s],
+  V: [M(2, 10).L(26, 80).L(53, 10).s],
+  W: [M(2, 10).L(25, 80).L(45, 10).L(67, 80).L(88, 10).s],
+  X: [line(4, 10, 46, 80), line(45, 10, 2, 80)],
+  Y: [line(2, 10, 25, 49), M(48, 10).L(25, 49).L(24, 80).s],
+  Z: [M(5, 10).L(45, 10).L(2, 80).L(45, 80).s],
+}
+
+const VDIGITS: Record<string, Stroke[]> = {
+  '0': [on(29, 45, 27, 35, -90).A(29, 45, 27, 35, -90, -450).s],
+  '1': [M(3, 21).L(19, 10).L(18, 80).s],
+  '2': [on(24, 30, 18, 20, -150).A(24, 30, 18, 20, -150, 20).L(2, 80).L(44, 80).s],
+  '3': [on(24, 27, 20, 16.5, -150).A(24, 27, 20, 16.5, -150, 100).A(24, 62, 23, 18.5, -100, 160).s],
+  '4': [M(31, 10).L(2, 59).L(50, 59).s, line(38, 31, 38, 80)],
+  '5': [M(5, 10).L(5, 45).A(24, 61, 21, 19, -125, 155).s, line(5, 10, 42, 10)],
+  '6': [on(34, 59.5, 30.5, 47.5, -86).A(34, 59.5, 30.5, 47.5, -86, -180).A(26, 59.5, 22.5, 20.5, 180, -180).s],
+  '7': [M(2, 10).L(41, 10).L(10, 80).s],
+  '8': [on(25, 25, 17, 15, -30).A(25, 25, 17, 15, -30, -270).A(25, 60, 23, 20, -90, 270).A(25, 25, 17, 15, 90, -30).s],
+  '9': [on(26, 29, 23, 19, 0).A(26, 29, 23, 19, 0, -360).L(48, 45).A(10, 45, 38, 35, 0, 85).s],
+}
+
+/** Slope an upright stroke and rebuild its path from the points (arcs don't survive a skew). */
+const slope = (s: Stroke): Stroke => {
+  const pts = s.pts.map(([x, y]) => [x + (80 - y) * SLANT, y] as Pt)
+  return { pts, d: pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join(' ') }
+}
+const vmc = (set: Record<string, Stroke[]>) =>
+  Object.fromEntries(
+    Object.entries(set).map(([k, st]) => {
+      const w = Math.max(...st.flatMap((s) => s.pts.map(([x]) => x))) // advance from the upright shape
+      return [k, { w: Math.round(w + 1), strokes: st.map(slope) }]
+    }),
+  )
+export const VMC_GLYPHS: Record<string, Glyph> = { ...vmc(VLOWER), ...vmc(VUPPER), ...vmc(VDIGITS) }
+const SETS: Record<Hand, { glyphs: Record<string, Glyph>; gap: number }> = { print: { glyphs: GLYPHS, gap: 8 }, vmc: { glyphs: VMC_GLYPHS, gap: 7 } }
+
 export interface Placed {
   strokes: Stroke[]
   width: number
+  left: number // smallest x used (descender tails of sloped letters can reach left of 0)
 }
 /** Lay out a word or number: glyphs side by side, every stroke shifted into place. Unknown characters are skipped. */
-export function layoutText(text: string): Placed {
+export function layoutText(text: string, hand: Hand = 'print'): Placed {
+  const { glyphs, gap } = SETS[hand]
   let x = 0
   const strokes: Stroke[] = []
   for (const ch of text) {
-    const gl = GLYPHS[ch]
+    const gl = glyphs[ch]
     if (!gl) continue
     for (const s of gl.strokes) strokes.push({ d: shift(s.d, x), pts: s.pts.map(([a, b]) => [a + x, b] as Pt) })
-    x += gl.w + GAP
+    x += gl.w + gap
   }
-  return { strokes, width: Math.max(10, x - GAP) }
+  const xs = strokes.flatMap((s) => s.pts.map(([a]) => a))
+  const left = Math.min(0, ...xs)
+  return { strokes, left, width: Math.max(10, x - gap, ...xs) - left }
 }
 /** Shift an SVG path made by Pen to the right (only M, L and A commands, absolute). */
 function shift(d: string, dx: number) {

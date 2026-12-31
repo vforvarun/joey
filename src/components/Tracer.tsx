@@ -2,7 +2,7 @@
 // follows a stroke from its start, it fills with colour; off-track marks don't count. "Show me" plays a demo.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { layoutText, LINES, type Pt } from '../data/strokes'
+import { HAND_LINES, layoutText, type Hand, type Pt } from '../data/strokes'
 
 const TOL = 8.5 // how close (in glyph units) a finger must stay to the line
 const START_TOL = 11
@@ -14,10 +14,11 @@ export interface TracerHandle {
   reset: () => void
 }
 
-export const Tracer = forwardRef<TracerHandle, { text: string; color: string; onDone: () => void; onStroke?: () => void; onOffStart?: () => void; height?: number }>(function Tracer({ text, color, onDone, onStroke, onOffStart, height = 380 }, ref) {
-  const { strokes, width } = useMemo(() => layoutText(text), [text])
-  const tail = useMemo(() => strokes.some((s) => s.pts.some(([, y]) => y > LINES.base + 4)), [strokes])
-  const vb = { x: -PAD, y: 0, w: width + PAD * 2, h: (tail ? LINES.tail : LINES.base) + 12 }
+export const Tracer = forwardRef<TracerHandle, { text: string; color: string; onDone: () => void; onStroke?: () => void; onOffStart?: () => void; height?: number; hand?: Hand }>(function Tracer({ text, color, onDone, onStroke, onOffStart, height = 380, hand = 'print' }, ref) {
+  const { strokes, width, left } = useMemo(() => layoutText(text, hand), [text, hand])
+  const LINES = HAND_LINES[hand]
+  const tail = useMemo(() => strokes.some((s) => s.pts.some(([, y]) => y > LINES.base + 4)), [strokes, LINES])
+  const vb = { x: left - PAD, y: 0, w: width + PAD * 2, h: (tail ? LINES.tail : LINES.base) + 12 }
   const svg = useRef<SVGSVGElement>(null)
   // progress: index of the furthest point reached on each stroke (-1 = not started)
   const [prog, setProg] = useState<number[]>(() => strokes.map(() => -1))

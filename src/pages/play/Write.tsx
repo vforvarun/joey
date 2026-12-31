@@ -33,7 +33,7 @@ export function WriteHome() {
   const [params, setParams] = useSearchParams()
   const set: TraceSet = isSet(params.get('set')) ? (params.get('set') as TraceSet) : 'letters'
   const act = activity(set === 'numbers' ? 'tracenum' : 'write')
-  const { profile, traced } = useStore()
+  const { profile, traced, setProfile } = useStore()
   useEffect(() => {
     say(set === 'numbers' ? SAY.pickNumber : SAY.pickLetter)
   }, [set])
@@ -45,6 +45,21 @@ export function WriteHome() {
             {SETS[k].label}
           </motion.button>
         ))}
+      </div>
+      <div className="mb-5 flex items-center justify-center gap-2 text-sm font-semibold text-ink/60">
+        Writing style
+        <div className="flex rounded-full bg-white p-1 shadow-sm">
+          {(
+            [
+              ['print', 'Print'],
+              ['vmc', 'Vic Modern Cursive'],
+            ] as const
+          ).map(([v, label]) => (
+            <button key={v} onClick={() => (sfx.tap(), setProfile({ hand: v }))} className={`rounded-full px-4 py-1.5 ${profile.hand === v ? 'text-white' : 'text-ink/60'}`} style={profile.hand === v ? { background: act.color } : {}} aria-pressed={profile.hand === v}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       {profile.name && set !== 'numbers' && (
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => nav('/write/name')} className="mb-5 flex w-full items-center justify-center gap-4 rounded-[2rem] bg-white px-6 py-4 shadow-[0_6px_0_0_rgba(0,0,0,0.1)]">
@@ -175,7 +190,7 @@ export function WriteLetter() {
           </button>
         )}
         <div className="relative w-full overflow-hidden rounded-[2.5rem] bg-white px-2 shadow-[0_8px_0_0_rgba(0,0,0,0.08)]">
-          <Tracer key={what + round} ref={tracer} text={text} color={act.color} height={h} onDone={win} onStroke={() => sfx.tap()} onOffStart={offStart} />
+          <Tracer key={what + round + profile.hand} ref={tracer} hand={profile.hand} text={text} color={act.color} height={h} onDone={win} onStroke={() => sfx.tap()} onOffStart={offStart} />
           <AnimatePresence>
             {done && (
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-white/60 backdrop-blur-[1px]">

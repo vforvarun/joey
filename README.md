@@ -7,7 +7,7 @@ A free, playful web app for children getting ready for, and going through, their
 ## For children
 Everything is spoken and uses real pictures, so no reading is needed. Wrong answers get a friendly second try. Each game moves up a level after two strong goes in a row.
 
-- **Letters and words:** ABC board, letter sounds (s a t p i n first), capital and little letters, first sounds, rhyme, syllable claps, blending (“robot talk”), reading CVC words, high-frequency “magic words”, finger tracing of letters and their own name, and read-along stories with a quiz and a first–next–last game.
+- **Letters and words:** ABC board, letter sounds (s a t p i n first), capital and little letters, first sounds, rhyme, syllable claps, blending (“robot talk”), reading CVC words, high-frequency “magic words”, finger tracing of letters, numbers and their own name (simple print or Victorian Modern Cursive, with start dots and arrows), and read-along stories with a quiz and a first–next–last game.
 - **Numbers:** counting, subitising (quick look), numerals 0–20, counting on, comparing groups, ten frames and part–whole, story sums and $1 coins, fair sharing, patterns, shapes, position words, measurement words, times of day and days of the week, and sorting into a picture graph.
 - **All about me:** “Chat time” cards with the kind of friendly questions teachers ask at a first meeting, answered out loud to a grown-up.
 

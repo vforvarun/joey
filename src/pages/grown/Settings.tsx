@@ -54,6 +54,9 @@ export function SettingsPage() {
             <Seg value={p.voice} options={[['natural', 'Natural'], ['device', 'Device']]} onChange={(v) => (s.setProfile({ voice: v }), setTimeout(() => say(SAY.hello), 100))} />
           </Row>
         )}
+        <Row title="Handwriting style" sub="For tracing. Victorian Modern Cursive is the sloped school style with exit flicks; ask the school which they use.">
+          <Seg value={p.hand} options={[['print', 'Print'], ['vmc', 'Vic Modern Cursive']]} onChange={(v) => s.setProfile({ hand: v })} />
+        </Row>
         <Row title="Speech speed" sub="Slower speech can help when learning new words">
           <Seg value={p.rate} options={[[0.85, 'Slower'], [1, 'Normal']]} onChange={(v) => (s.setProfile({ rate: v }), setTimeout(() => say(SAY.hello), 100))} />
         </Row>

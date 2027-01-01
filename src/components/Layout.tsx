@@ -7,7 +7,7 @@ import { StickerReward } from './kid'
 export function Layout() {
   const profile = useStore((s) => s.profile)
   const loc = useLocation()
-  useEffect(() => configureVoice(profile.voice === 'natural', profile.rate), [profile.voice, profile.rate])
+  useEffect(() => configureVoice(profile.voice === 'natural', profile.rate, profile.deviceVoice), [profile.voice, profile.rate, profile.deviceVoice])
   useEffect(() => {
     const unlock = () => unlockAudio()
     window.addEventListener('pointerdown', unlock, { once: true })

@@ -13,6 +13,8 @@ export interface Profile {
   keyDateLabel: string
   /** Tracing style: simple print, or Victorian Modern Cursive (sloped, with exit flicks). */
   hand: 'print' | 'vmc'
+  /** Device voice chosen in Settings (its voiceURI); empty = Joey picks one. */
+  deviceVoice: string
 }
 
 export interface DayLog {
@@ -58,7 +60,7 @@ interface State {
 export const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 const initial = {
-  profile: { name: '', avatar: '🦘', voice: 'natural' as const, rate: 1, sound: true, setup: false, keyDate: '', keyDateLabel: 'School interview', hand: 'print' as const },
+  profile: { name: '', avatar: '🦘', voice: 'natural' as const, rate: 1, sound: true, setup: false, keyDate: '', keyDateLabel: 'School interview', hand: 'print' as const, deviceVoice: '' },
   stickers: [] as string[],
   days: {} as Record<string, DayLog>,
   games: {} as Record<string, Tally>,
@@ -129,7 +131,16 @@ export const useStore = create<State>()(
       },
       resetAll: () => set({ ...initial }),
     }),
-    { name: 'joey-v1', version: 1, partialize: (s) => ({ ...s, newSticker: undefined, levelUp: undefined }) },
+    {
+      name: 'joey-v1',
+      version: 1,
+      partialize: (s) => ({ ...s, newSticker: undefined, levelUp: undefined }),
+      // saved profiles from older versions lack newer settings: fill them in with defaults
+      merge: (saved, cur) => {
+        const st = (saved ?? {}) as Partial<State>
+        return { ...cur, ...st, profile: { ...cur.profile, ...st.profile } }
+      },
+    },
   ),
 )
 

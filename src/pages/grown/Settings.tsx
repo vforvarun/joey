@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Download, Upload, RotateCcw } from 'lucide-react'
 import { Page, PageHeader, Card, Button } from '../../components/ui'
 import { useStore } from '../../lib/store'
-import { say, hasClip } from '../../lib/voice'
+import { say, hasClip, useDeviceVoices, autoVoice, isHighQuality } from '../../lib/voice'
 import { SAY } from '../../data/phrases'
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
@@ -27,6 +27,54 @@ function Seg<T extends string | number>({ value, options, onChange }: { value: T
     </div>
   )
 }
+// Apple's novelty voices (Bubbles, Zarvox…) aren't useful for a child learning to listen
+const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley)\b/i
+const REGION: Record<string, string> = { AU: 'Australia', GB: 'UK', US: 'US', IE: 'Ireland', IN: 'India', NZ: 'New Zealand', ZA: 'South Africa', CA: 'Canada', SG: 'Singapore' }
+const regionOf = (lang: string) => REGION[lang.split(/[-_]/)[1]?.toUpperCase() ?? ''] ?? lang
+
+function DeviceVoiceRow() {
+  const s = useStore()
+  const all = useDeviceVoices()
+  const voices = all.filter((v) => !NOVELTY.test(v.name))
+  const auto = autoVoice()
+  const value = voices.some((v) => v.voiceURI === s.profile.deviceVoice) ? s.profile.deviceVoice : ''
+  const label = (v: SpeechSynthesisVoice) => `${v.name.replace(/\s*\((enhanced|premium)\)/i, '')} · ${regionOf(v.lang)}${isHighQuality(v) ? ' · better quality' : ''}`
+  const pick = (uri: string) => {
+    s.setProfile({ deviceVoice: uri })
+    setTimeout(() => say(SAY.hello), 100)
+  }
+  return (
+    <div className="border-b border-line py-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">Device voice</div>
+          <div className="text-sm text-ink-soft">The voice Joey speaks with. Pick one and Joey says hello.</div>
+        </div>
+        {voices.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={value} onChange={(e) => pick(e.target.value)} className={`max-w-[20rem] bg-white ${input}`} aria-label="Device voice">
+              <option value="">Automatic{auto ? ` (${label(auto)})` : ''}</option>
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {label(v)}
+                </option>
+              ))}
+            </select>
+            <Button variant="secondary" onClick={() => say(SAY.hello)}>
+              ▶ Try
+            </Button>
+          </div>
+        ) : (
+          <div className="text-sm text-ink-soft">No English voices found on this device.</div>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-ink-soft">
+        For a more natural voice on iPad or iPhone, download one: Settings → Accessibility → Spoken Content → Voices → English → English (Australia), then choose an Enhanced or Premium voice (e.g. Karen, Lee or Matilda). Close and reopen Joey, and it appears here.
+      </p>
+    </div>
+  )
+}
+
 const input = 'rounded-xl border-2 border-line px-3 py-2 font-semibold outline-none focus:border-violet'
 
 export function SettingsPage() {
@@ -57,6 +105,7 @@ export function SettingsPage() {
         <Row title="Handwriting style" sub="For tracing. Victorian Modern Cursive is the sloped school style with exit flicks; ask the school which they use.">
           <Seg value={p.hand} options={[['print', 'Print'], ['vmc', 'Vic Modern Cursive']]} onChange={(v) => s.setProfile({ hand: v })} />
         </Row>
+        <DeviceVoiceRow />
         <Row title="Speech speed" sub="Slower speech can help when learning new words">
           <Seg value={p.rate} options={[[0.85, 'Slower'], [1, 'Normal']]} onChange={(v) => (s.setProfile({ rate: v }), setTimeout(() => say(SAY.hello), 100))} />
         </Row>
@@ -64,7 +113,6 @@ export function SettingsPage() {
           <Seg value={p.sound ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => s.setProfile({ sound: v === 'on' })} />
         </Row>
       </Card>
-      {!recorded && <p className="mt-2 px-1 text-xs text-ink-soft">Joey uses your device’s built-in voice. On iPad and iPhone, an enhanced English (Australia) voice from Settings → Accessibility → Spoken Content sounds much more natural.</p>}
       <Card className="mt-4 p-5">
         <div className="font-semibold">Move progress to another device</div>
         <p className="text-sm text-ink-soft">Progress is saved on this device only. Download a file and load it on another device.</p>

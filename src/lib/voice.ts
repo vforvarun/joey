@@ -1,4 +1,5 @@
 // Joey’s voice: natural pre-recorded clips with the device voice as a fallback.
+import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import manifest from '../data/voice.json'
 
@@ -7,9 +8,11 @@ export const useSpeaking = create<{ speaking: boolean }>(() => ({ speaking: fals
 
 let natural = true
 let rate = 1
-export function configureVoice(useNatural: boolean, r: number) {
+let chosen = '' // voiceURI picked in Settings; '' = choose automatically
+export function configureVoice(useNatural: boolean, r: number, deviceVoice = '') {
   natural = useNatural
   rate = r
+  chosen = deviceVoice
 }
 
 let el: HTMLAudioElement | null = null
@@ -45,11 +48,30 @@ function playClip(url: string): Promise<boolean> {
   })
 }
 
-function bestVoice() {
-  const vs = window.speechSynthesis?.getVoices().filter((v) => v.lang.startsWith('en')) ?? []
-  const score = (v: SpeechSynthesisVoice) => (/natural|premium|enhanced|neural/i.test(v.name) ? 50 : 0) + (v.lang === 'en-AU' ? 30 : v.lang === 'en-GB' ? 20 : 10) + (/female|karen|natasha|catherine|samantha|serena|libby|sonia/i.test(v.name) ? 5 : 0)
-  return vs.sort((a, b) => score(b) - score(a))[0]
+const englishVoices = () => window.speechSynthesis?.getVoices().filter((v) => v.lang.startsWith('en')) ?? []
+const score = (v: SpeechSynthesisVoice) => (/natural|premium|enhanced|neural/i.test(v.name + v.voiceURI) ? 50 : 0) + (v.lang === 'en-AU' ? 30 : v.lang === 'en-GB' ? 20 : 10) + (/female|karen|natasha|catherine|samantha|serena|libby|sonia/i.test(v.name) ? 5 : 0)
+/** The voice Joey would pick by itself. */
+export function autoVoice() {
+  return englishVoices().sort((a, b) => score(b) - score(a))[0]
 }
+function bestVoice() {
+  return (chosen && englishVoices().find((v) => v.voiceURI === chosen)) || autoVoice()
+}
+/** English voices on this device, best first; updates when the device finishes loading them. */
+export function useDeviceVoices() {
+  const [list, setList] = useState<SpeechSynthesisVoice[]>(() => englishVoices().sort((a, b) => score(b) - score(a)))
+  useEffect(() => {
+    const synth = window.speechSynthesis
+    if (!synth) return
+    const load = () => setList(englishVoices().sort((a, b) => score(b) - score(a)))
+    load()
+    synth.addEventListener('voiceschanged', load)
+    return () => synth.removeEventListener('voiceschanged', load)
+  }, [])
+  return list
+}
+/** Better-sounding downloaded voice? (Enhanced, Premium, Natural, Neural) */
+export const isHighQuality = (v: SpeechSynthesisVoice) => /natural|premium|enhanced|neural/i.test(v.name + v.voiceURI)
 
 function tts(text: string): Promise<void> {
   return new Promise((resolve) => {

@@ -18,6 +18,8 @@ Everything is spoken and uses real pictures, so no reading is needed. Wrong answ
 - Progress per game, level controls, letters traced, and notes.
 
 ## Privacy
+Joey’s everyday lines are recorded with the Natasha (Australian English) voice from FreeTTS.ai; everything else uses the device’s built-in voice.
+
 No accounts, ads or tracking. Progress is stored in the browser on this device only (export/import available in Settings).
 
 ## Development

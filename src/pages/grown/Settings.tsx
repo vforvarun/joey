@@ -69,7 +69,7 @@ function DeviceVoiceRow() {
         )}
       </div>
       <p className="mt-2 text-xs text-ink-soft">
-        For a more natural voice on iPad or iPhone, download one: Settings → Accessibility → Spoken Content → Voices → English → English (Australia), then choose an Enhanced or Premium voice (e.g. Karen, Lee or Matilda). Close and reopen Joey, and it appears here.
+        On iPad and iPhone, web apps like Joey can only use the voices that come built in. Voices you download in Settings → Accessibility → Spoken Content (such as Matilda Premium) don’t appear here, and the voice chosen there doesn’t change Joey’s voice. That’s an Apple limit.
       </p>
     </div>
   )

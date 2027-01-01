@@ -148,7 +148,7 @@ export const GLYPHS: Record<string, Glyph> = { ...LOWER, ...UPPER, ...DIGITS }
 // (TypeTogether, OFL), which is modelled on the Victorian school model.
 export type Hand = 'print' | 'vmc'
 export const HAND_LINES: Record<Hand, typeof LINES> = { print: LINES, vmc: { top: 10, mid: 45, base: 80, tail: 115 } }
-const SLANT = 0.3 // ≈ 17°, measured from the font
+const SLANT = 0.15 // ≈ 8.5°: gentler than the font (≈ 17°) so it is easier to trace
 
 /** Exit flick at the bottom of a down stroke at x. */
 const exit = (p: Pen, x: number) => p.L(x, 73).A(x + 5, 73, 5, 7, 180, 25).L(x + 11, 70)

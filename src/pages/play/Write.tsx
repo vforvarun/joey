@@ -5,6 +5,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { motion, AnimatePresence } from 'motion/react'
 import { Eraser, Play } from 'lucide-react'
 import { Tracer, type TracerHandle } from '../../components/Tracer'
+import { Handwriting } from '../../components/Handwriting'
 import { KidShell, BigBtn } from '../../components/kid'
 import { Picto } from '../../components/Picto'
 import { LETTER_GROUPS, KEY_WORD } from '../../data/letters'
@@ -67,7 +68,7 @@ export function WriteHome() {
             <Picto k="tile:write" />
           </span>
           <span className="font-read text-5xl font-bold" style={{ color: act.color }}>
-            {nameText(profile.name)}
+            {profile.hand === 'vmc' ? <Handwriting text={nameText(profile.name)} hand="vmc" height={72} /> : nameText(profile.name)}
           </span>
           {traced.name ? <span className="text-3xl">⭐</span> : null}
         </motion.button>
@@ -75,7 +76,7 @@ export function WriteHome() {
       <div className="grid grid-cols-5 gap-3 sm:grid-cols-7 lg:grid-cols-9">
         {SETS[set].items.map((l) => (
           <motion.button key={l} whileTap={{ scale: 0.88 }} onClick={() => nav('/write/' + l)} className={`font-read relative grid aspect-square place-items-center rounded-[1.4rem] bg-white font-bold shadow-[0_6px_0_0_rgba(0,0,0,0.1)] ${l.length > 1 ? 'text-4xl sm:text-5xl' : 'text-5xl sm:text-6xl'}`} style={{ color: act.color }}>
-            {l}
+            {profile.hand === 'vmc' ? <Handwriting text={l} hand="vmc" height={l.length > 1 ? 64 : 86} /> : l}
             {traced[l] ? <span className="absolute right-1 top-0 text-base">⭐</span> : null}
           </motion.button>
         ))}
@@ -167,7 +168,7 @@ export function WriteLetter() {
   const right =
     kind === 'letters' || kind === 'capitals' ? (
       <motion.button whileTap={{ scale: 0.9 }} onClick={() => nav('/write/' + (kind === 'letters' ? what.toUpperCase() : lower), { replace: true })} className="font-read shrink-0 rounded-full bg-white px-5 py-2.5 text-2xl font-bold text-ink shadow-[0_4px_0_0_rgba(0,0,0,0.1)]" aria-label="Capital or little letter">
-        {kind === 'letters' ? 'A' : 'a'}
+        {profile.hand === 'vmc' ? <Handwriting text={kind === 'letters' ? 'A' : 'a'} hand="vmc" height={40} weight={10} /> : kind === 'letters' ? 'A' : 'a'}
       </motion.button>
     ) : undefined
   const back = isName ? '/write' : homeOf(kind as TraceSet)
